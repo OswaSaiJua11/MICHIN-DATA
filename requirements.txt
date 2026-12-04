@@ -1,6 +1,6 @@
-matplotlib.pyplot
-streamlit 
+matplotlib
+streamlit
 numpy
-pandas 
-seaborn 
+pandas
+seaborn
 pymupdf
