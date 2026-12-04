@@ -1,0 +1,6 @@
+matplotlib.pyplot
+streamlit 
+numpy
+pandas 
+seaborn 
+pymupdf
