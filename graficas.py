@@ -1,5 +1,4 @@
 import matplotlib.pyplot as plt
-import seaborn as sns
 import numpy as np
 
 def grafica_puntualidad(tabla):
@@ -23,37 +22,6 @@ def grafica_puntualidad(tabla):
         bbox_to_anchor=(0.5, -0.04),
         frameon=False,
     )
-
-    return figura
-
-def grafica_espera(esperas, columna, vista_detalle=False, orden=None):
-    """Compara los minutos de espera por día, hora o canal de compra."""
-    etiquetas = {
-        "día": "Día de visita",
-        "hora": "Hora de llegada",
-        "canal": "Canal de compra",
-    }
-    figura, eje = plt.subplots(figsize=(9, 5), layout="constrained")
-
-    sns.boxplot(
-        order=orden,
-        data=esperas,
-        x=columna,
-        y="minutos",
-        color="#68B8C2",
-        ax=eje,
-    )
-
-    titulo = f"Tiempo de espera por {etiquetas[columna].lower()}"
-    if vista_detalle:
-        eje.set_ylim(0, 60)
-        titulo += " · Vista de 0 a 60 min"
-
-    eje.set_title(titulo)
-    eje.set_xlabel(etiquetas[columna])
-    eje.set_ylabel("Minutos de espera")
-    eje.tick_params(axis="x", labelrotation=25)
-    eje.grid(axis="y", alpha=0.25)
 
     return figura
 
@@ -204,70 +172,6 @@ def grafica_estimaciones(coeficientes, factor):
         "Minutos de espera (estimación del modelo)", colores
     )
 
-
-def grafica_canal_compra(coeficientes):
-    """Conserva la función anterior usando la nueva gráfica de dos barras."""
-    return grafica_estimaciones(coeficientes, "canal")
-
-
-def grafica_coeficientes(coeficientes, factor=None):
-    """Dibuja los coeficientes en minutos, juntos o separados por factor."""
-    if factor == "canal":
-        return grafica_canal_compra(coeficientes)
-
-    referencias = {
-        "día": "Lunes",
-        "hora": "Antes de las 11:00",
-        "canal": "En taquilla, el mismo día",
-    }
-    titulos = {
-        "día": "Diferencias estimadas por día de visita",
-        "hora": "Diferencias estimadas por hora de llegada",
-        "canal": "Diferencias estimadas por canal de compra",
-    }
-    orden_dias = [
-        "día_Martes", "día_Miércoles", "día_Jueves",
-        "día_Viernes", "día_Sábado", "día_Domingo",
-    ]
-
-    minutos = coeficientes.drop("Intercepto")
-    if factor is None:
-        minutos = minutos.sort_values()
-        titulo = "Diferencias estimadas frente a las categorías de referencia"
-    else:
-        if factor not in referencias:
-            raise ValueError("Factor desconocido.")
-        minutos = minutos[minutos.index.str.startswith(factor + "_")]
-        if factor == "día":
-            minutos = minutos.reindex(orden_dias)
-        titulo = titulos[factor] + "\nReferencia: " + referencias[factor]
-
-    etiquetas = [nombre.split("_", 1)[1] for nombre in minutos.index]
-    colores = ["#C46258" if valor > 0 else "#007C83" for valor in minutos]
-
-    figura, eje = plt.subplots(
-        figsize=(9, max(3.6, 1.8 + len(minutos) * 0.70)),
-        layout="constrained"
-    )
-    barras = eje.barh(etiquetas, minutos, color=colores, height=0.52)
-    eje.invert_yaxis()
-    # Mostrar cada valor por encima de su barra, en el extremo correspondiente.
-    for barra, valor in zip(barras, minutos):
-        eje.annotate(
-            f"{valor:+.2f} min",
-            (valor, barra.get_y()),
-            xytext=(0, 3), textcoords="offset points",
-            ha="left" if valor < 0 else "right", va="bottom",
-            color="#123C4B", fontweight="bold", fontsize=10
-        )
-    eje.margins(y=0.10)
-    eje.axvline(0, color="gray", linewidth=1)
-    eje.margins(x=0.18)
-    eje.grid(axis="x", alpha=0.18)
-    eje.set_axisbelow(True)
-    eje.set_title(titulo)
-    eje.set_xlabel("Diferencia estimada en minutos de espera")
-    return figura
 
 
 if __name__ == "__main__":

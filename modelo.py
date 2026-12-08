@@ -1,4 +1,4 @@
-"""Modelo lineal de tiempos de espera en minutos, sin logaritmo."""
+"""Modelo lineal de tiempos de espera en minutos."""
 
 from pathlib import Path
 
@@ -89,7 +89,7 @@ if __name__ == "__main__":
     matriz, coeficientes = ajustar_modelo(esperas)
 
     print(f"Matriz X: {matriz.shape[0]} filas y {matriz.shape[1]} columnas")
-    print("\nCoeficientes sin logaritmo (minutos):")
+    print("\nCoeficientes del modelo (minutos):")
     print(coeficientes.to_string(float_format="{:.4f}".format))
 
     espera_base = coeficientes["Intercepto"]
@@ -103,7 +103,6 @@ if __name__ == "__main__":
     sse = np.sum(residuos ** 2)
     sst = np.sum((y - y.mean()) ** 2)
     print(f"MSE residual: {sse / (n - k):.4f} min²")
-    print(f"RMSE: {np.sqrt(sse / n):.4f} min")
     if sst > 0:
         print(f"R²: {1 - sse / sst:.4f}")
     print(f"Predicciones negativas observadas: {np.count_nonzero(y_estimado < 0)}")

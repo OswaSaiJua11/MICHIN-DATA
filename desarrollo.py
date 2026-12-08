@@ -53,15 +53,15 @@ def mostrar_arboles():
         st.subheader('Árbol de problemas')
         mostrar_arbol(
             ['Incomodidad y experiencia desigual', 'Barreras de accesibilidad e incertidumbre', 'Dificultades de circulación y posible presión laboral'],
-            'Concentración de visitantes y necesidades diferenciadas de accesibilidad, comodidad y orientación en el Acuario Michin CDMX.',
-            ['Distribución de encuestas por día', 'Necesidad de asientos y necesidades diferenciadas', 'Información clara y menor ruido o concentración'])
+            'Percepción de concentración de visitantes y necesidades diferenciadas de accesibilidad, comodidad y orientación en el Acuario Michin CDMX.',
+            ['Percepción elevada de ocupación reportada en la encuesta', 'Necesidad de asientos y necesidades diferenciadas', 'Necesidad de información clara y de menor ruido o concentración'])
     with derecha:
         st.subheader('Árbol de soluciones')
         mostrar_arbol(
             ['Mejor distribución e inclusión', 'Comodidad y autonomía', 'Mejor orientación y experiencia'],
             'Mejorar la organización, accesibilidad, comodidad y orientación mediante tecnología socialmente responsable.',
             ['Analizar patrones de visita', 'Verificar rutas e información accesible', 'Identificar espacios de descanso', 'Ofrecer orientación digital y mantener atención presencial'], True)
-    st.caption('Las consecuencias son potenciales y los beneficios son esperados. No se han demostrado efectos causales ni mejoras implementadas.')
+    st.caption('Las consecuencias son potenciales y los beneficios son esperados. No se han demostrado efectos causales ni mejoras implementadas. Las prioridades de intervención son propuestas cualitativas sujetas a revisión.')
     with st.expander('Prioridades de intervención'):
         st.table({'Acción': ['Recomendaciones por patrones de visita', 'Indicadores de equidad', 'Orientación digital', 'Rutas accesibles', 'Espacios de descanso', 'Infraestructura'], 'Prioridad o condición': ['Alta', 'Alta', 'Media-alta', 'Verificación física', 'Verificar ubicación', 'Responsabilidad de la administración']})
 
