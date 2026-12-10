@@ -15,6 +15,7 @@ from recorrido import mostrar_recorrido
 # Importamos los módulos nuevos de análisis social y desarrollo sostenible.
 from sostenibilidad import mostrar_sostenibilidad
 from desarrollo import mostrar_desarrollo
+from evidencias import mostrar_evidencias
 
 st.set_page_config(page_title="Acuario Michin", layout="wide")
 st.title("Acuario Michin")
@@ -25,9 +26,9 @@ puntualidad = resumir_puntualidad(datos)
 esperas = preparar_esperas(datos)
 matriz, coeficientes = ajustar_modelo(esperas)
 
-# Conservamos las cuatro pestañas originales y añadimos una quinta.
-tab_puntualidad, tab_esperas, tab_modelo, tab_recorrido, tab_social = st.tabs(
-    ["Puntualidad", "Tiempos de espera", "Modelo", "Recorrido recomendado",
+# Pestaña de evidencia junto al modelo, sin alterar los análisis originales.
+tab_puntualidad, tab_esperas, tab_modelo, tab_evidencia, tab_recorrido, tab_social = st.tabs(
+    ["Puntualidad", "Tiempos de espera", "Modelo", "Evidencia", "Recorrido recomendado",
      "Bienestar e inclusión"]
 )
 
@@ -240,29 +241,76 @@ with tab_modelo:
                                    "no demuestra un efecto causal.")
 
     with st.expander("Cómo se obtuvieron los coeficientes del modelo"):
-        st.markdown("**Método de mínimos cuadrados ordinarios**")
-        st.latex(r"\hat{\boldsymbol{\beta}}=\arg\min_{\boldsymbol{\beta}}"
-                 r"\|\mathbf{y}-X\boldsymbol{\beta}\|_2^2")
-        st.caption("Minimización de la suma de errores cuadrados.")
-        st.divider()
-        st.markdown("**Minimización de la función de error**")
-        st.latex(r"S(\boldsymbol{\beta})=\|\mathbf{y}-X\boldsymbol{\beta}\|_2^2")
-        st.latex(r"\nabla_{\boldsymbol{\beta}}S(\boldsymbol{\beta})"
-                 r"=-2X^T(\mathbf{y}-X\boldsymbol{\beta})=0")
-        st.caption("Condición de primer orden para minimizar la función de error.")
-        st.divider()
-        st.markdown("**Obtención de los coeficientes**")
-        st.latex(r"\hat{\boldsymbol{\beta}}=(X^TX)^{-1}X^T\mathbf{y}")
+        st.subheader("¿Cómo minimizamos los errores de estimación?")
+        st.write("Utilizamos mínimos cuadrados ordinarios para obtener los "
+                 "coeficientes que mejor ajustan el modelo a los datos observados.")
+
         filas, columnas = matriz.shape
-        st.write(f"X: matriz de {filas} × {columnas}, incluyendo el intercepto. "
-                 f"y: vector de {filas} tiempos de espera en minutos. "
-                 f"β̂: vector de {columnas} coeficientes.")
-        st.caption("La expresión con inversa es válida cuando X tiene rango completo. "
-                   "Python resuelve el problema con numpy.linalg.lstsq, "
-                   "sin calcular explícitamente la inversa.")
+        x = matriz.to_numpy(dtype=float)
+        y = esperas["minutos"].to_numpy(dtype=float)
+        beta = coeficientes.reindex(matriz.columns).to_numpy(dtype=float)
+        residuos = y - x @ beta
+        sse = float((residuos ** 2).sum())
+        base = float(coeficientes["Intercepto"])
+
+        col_ecuaciones, col_curva = st.columns([1, 1], gap="large")
+
+        with col_ecuaciones:
+            st.markdown("**1. Función de error**")
+            st.latex(r"S(\beta)=\sum_{i=1}^{n}(y_i-\hat y_i)^2"
+                     r"=\|y-X\beta\|_2^2")
+            st.caption("Medimos las diferencias al cuadrado entre los tiempos observados y estimados.")
+
+            st.markdown("**2. Minimización mediante cálculo diferencial**")
+            st.latex(r"\nabla S(\beta)=-2X^T(y-X\beta)=0")
+            st.caption("Derivamos respecto a los coeficientes. Con rango completo, "
+                       "el gradiente igual a cero identifica el mínimo global único.")
+
+            st.markdown("**3. Obtención de los coeficientes**")
+            st.latex(r"\hat\beta=(X^TX)^{-1}X^Ty")
+            st.caption("La solución teórica se obtiene de las ecuaciones normales. "
+                       "En Excel se aplican operaciones matriciales; en Python, "
+                       "numpy.linalg.lstsq resuelve el ajuste sin calcular la inversa explícitamente.")
+
+        with col_curva:
+            # Corte real de la función de error: variamos solo el intercepto.
+            desplazamientos = [i / 10 for i in range(-100, 101)]
+            interceptos = [base + d for d in desplazamientos]
+            errores = [float(((residuos - d) ** 2).sum())
+                       for d in desplazamientos]
+            fig, ax = plt.subplots(figsize=(6, 4))
+            fig.patch.set_alpha(0)
+            ax.set_facecolor("#E6F1F3")
+            ax.plot(interceptos, errores, color="#007C83", linewidth=2.8)
+            ax.scatter([base], [sse], color="#007C83", s=65, zorder=5)
+            ax.hlines(sse, base - 3, base + 3, colors="#D59458",
+                      linestyles="dashed", linewidth=2)
+            ax.annotate(f"Mínimo: {base:.2f} min\nDerivada = 0",
+                        xy=(base, sse), xytext=(base, sse + 9000),
+                        ha="center", va="bottom", color="#113D4A",
+                        arrowprops={"arrowstyle": "->", "color": "#007C83"})
+            ax.set_xlabel("Intercepto (min)")
+            ax.set_ylabel("Error cuadrático total (min²)")
+            ax.grid(alpha=0.2)
+            ax.spines[["top", "right"]].set_visible(False)
+            fig.tight_layout()
+            st.pyplot(fig)
+            plt.close(fig)
+            st.caption("Curva calculada con los datos reales: se modifica únicamente "
+                       "el intercepto y se mantienen fijos los otros coeficientes ajustados.")
+
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Matriz de datos", f"{filas} × {columnas}")
+        c2.metric("Coeficientes", columnas)
+        c3.metric("Intercepto", f"{base:.2f} min")
+        st.caption(f"Error cuadrático mínimo: {sse:,.2f} min². "
+                   "X: matriz de condiciones; y: tiempos observados; β: coeficientes.")
         st.divider()
         st.markdown("**Modelo matemático — Estimación de los tiempos**")
-        st.latex(r"\hat{\mathbf{y}}=X\hat{\boldsymbol{\beta}}")
+        st.latex(r"\hat y=X\hat\beta")
+        st.write("Espera estimada = tiempo base + ajuste por día + ajuste por horario + ajuste por canal.")
+        st.caption("El tiempo base corresponde a lunes, antes de las 11:00 y compra en taquilla. "
+                   "No es el promedio general ni una garantía de espera real.")
 
     tabla_modelo = coeficientes.drop("Intercepto").rename("β (min)").to_frame()
     factores = tabla_modelo.index.str.split("_", n=1)
@@ -287,6 +335,9 @@ with tab_modelo:
                "Las predicciones negativas no se recortan en el análisis estadístico.")
     st.divider()
     mostrar_estadistica(esperas, matriz, coeficientes, puntualidad)
+
+with tab_evidencia:
+    mostrar_evidencias(datos, esperas, matriz, coeficientes, puntualidad)
 
 with tab_recorrido:
     mostrar_recorrido()
